@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MPSIF Beta Simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #f4f2ee;
+  --surface: #ffffff;
+  --surface-2: #f0ede8;
+  --border: rgba(0,0,0,0.09);
+  --border-strong: rgba(0,0,0,0.17);
+  --text: #1a1814;
+  --text-muted: #7a7570;
+  --text-hint: #b0a89e;
+  --accent: #1a1814;
+  --green: #0F6E56;
+  --amber: #BA7517;
+  --red: #A32D2D;
+  --blue: #185FA5;
+}
+
+body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 2rem 1rem 5rem; }
+.page { max-width: 920px; margin: 0 auto; }
+
+header {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border-strong);
+}
+.fund-tag { font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; font-family: 'DM Mono', monospace; }
+h1 { font-size: 28px; font-weight: 300; letter-spacing: -0.02em; line-height: 1.1; }
+h1 strong { font-weight: 600; }
+.header-right { text-align: right; }
+.header-badge { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-muted); line-height: 1.9; }
+
+.section-label { font-size: 11px; font-weight: 600; letter-spacing: 0.10em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px; font-family: 'DM Mono', monospace; }
+
+/* Metrics */
+.metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 2rem; }
+.metric { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.9rem 1.1rem 1rem; }
+.metric.target-card { border-color: var(--blue); border-width: 1.5px; }
+.metric-label { font-size: 10px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-hint); margin-bottom: 6px; font-family: 'DM Mono', monospace; }
+.metric-value { font-size: 26px; font-weight: 300; letter-spacing: -0.03em; font-family: 'DM Mono', monospace; transition: color 0.2s; color: var(--text); }
+.metric-value.good { color: var(--green); }
+.metric-value.warn { color: var(--amber); }
+.metric-value.bad  { color: var(--red); }
+.metric-value.blue { color: var(--blue); }
+.metric-sub { font-size: 10px; color: var(--text-hint); margin-top: 3px; font-family: 'DM Mono', monospace; }
+
+/* Solve btn row */
+.action-row { display: flex; gap: 8px; margin-bottom: 2rem; flex-wrap: wrap; }
+.btn {
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: 4px;
+  padding: 7px 14px; font-family: 'DM Sans', sans-serif; font-size: 13px;
+  color: var(--text-muted); cursor: pointer; transition: all 0.14s;
+}
+.btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn.primary { background: var(--blue); color: #fff; border-color: var(--blue); font-weight: 500; }
+.btn.primary:hover { opacity: 0.86; }
+.btn.danger { color: var(--red); border-color: rgba(163,45,45,0.3); }
+.btn.danger:hover { background: var(--red); color: #fff; border-color: var(--red); }
+
+/* Result banner */
+.result-banner {
+  display: none; background: #e8f2fd; border: 1px solid #a8c8f0;
+  border-radius: 8px; padding: 12px 16px; margin-bottom: 1.5rem;
+  font-size: 12px; color: #0c447c; font-family: 'DM Mono', monospace; line-height: 1.8;
+}
+
+/* Two-panel */
+.two-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 0.75rem; }
+
+/* Tables */
+.funds-table { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.table-header {
+  display: grid; gap: 10px; padding: 8px 16px;
+  background: var(--surface-2); border-bottom: 1px solid var(--border-strong);
+  font-size: 10px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase;
+  color: var(--text-hint); font-family: 'DM Mono', monospace;
+}
+.wh { grid-template-columns: 1fr 76px 50px 72px; }
+.bh { grid-template-columns: 1fr 76px 64px 56px; }
+
+.fund-row { display: grid; align-items: center; gap: 10px; padding: 11px 16px; border-bottom: 1px solid var(--border); transition: background 0.12s; }
+.fund-row:last-child { border-bottom: none; }
+.fund-row:hover { background: var(--surface-2); }
+.wr { grid-template-columns: 1fr 76px 50px 72px; }
+.br { grid-template-columns: 1fr 76px 64px 56px; }
+
+.fund-name { font-size: 13px; font-weight: 500; color: var(--text); }
+.fund-sub  { font-size: 10px; color: var(--text-hint); font-family: 'DM Mono', monospace; margin-top: 1px; }
+
+.slider-col { display: flex; flex-direction: column; gap: 5px; }
+.bar-track { height: 3px; background: var(--surface-2); border-radius: 2px; overflow: hidden; }
+.bar-fill  { height: 100%; border-radius: 2px; transition: width 0.18s; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 2px; background: var(--border-strong); border-radius: 2px; outline: none; cursor: pointer; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; background: var(--text); border-radius: 50%; cursor: pointer; transition: transform 0.1s; }
+input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.25); }
+
+.num-wrap { position: relative; }
+.num-input {
+  width: 100%; font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 500;
+  text-align: center; color: var(--text); background: var(--surface-2);
+  border: 1px solid var(--border-strong); border-radius: 5px; padding: 5px 16px 5px 4px;
+  outline: none; transition: border-color 0.15s, background 0.15s; -moz-appearance: textfield;
+}
+.num-input::-webkit-outer-spin-button, .num-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.num-input:focus { border-color: var(--accent); background: var(--surface); }
+.num-input.error { border-color: var(--red); background: #fff5f5; }
+.num-suffix { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); font-size: 11px; color: var(--text-hint); font-family: 'DM Mono', monospace; pointer-events: none; }
+
+.cell-r { text-align: right; }
+.contrib { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text-muted); }
+.contrib-lbl { font-size: 10px; color: var(--text-hint); margin-top: 1px; }
+
+.total-row { display: grid; align-items: center; gap: 10px; padding: 10px 16px; background: var(--surface-2); border-top: 1px solid var(--border-strong); }
+.wt { grid-template-columns: 1fr 76px 50px 72px; }
+.bt { grid-template-columns: 1fr 76px 64px 56px; }
+.total-lbl { font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); font-family: 'DM Mono', monospace; }
+.total-val { font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 600; text-align: center; transition: color 0.2s; }
+.total-r { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text-muted); text-align: right; }
+
+.warning { display: none; background: #fff8ed; border: 1px solid #f0c070; border-radius: 6px; padding: 9px 14px; font-size: 12px; color: #7a5010; margin-bottom: 1.5rem; font-family: 'DM Mono', monospace; }
+
+/* Saved scenarios */
+.saved-section { margin-bottom: 2rem; }
+.saved-list { display: flex; flex-direction: column; gap: 8px; }
+.saved-item {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  padding: 10px 14px; display: flex; align-items: center; gap: 12px;
+}
+.saved-name { font-size: 13px; font-weight: 500; color: var(--text); flex: 1; }
+.saved-meta { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--text-muted); }
+.saved-beta { font-size: 13px; font-family: 'DM Mono', monospace; font-weight: 500; }
+.saved-actions { display: flex; gap: 6px; }
+.saved-btn { font-size: 11px; padding: 3px 10px; border-radius: 3px; }
+.empty-state { font-size: 12px; color: var(--text-hint); font-family: 'DM Mono', monospace; padding: 12px 0; }
+
+/* Save modal backdrop */
+.modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 100; align-items: center; justify-content: center; }
+.modal-bg.open { display: flex; }
+.modal { background: var(--surface); border-radius: 12px; padding: 1.5rem; width: 340px; max-width: 90vw; }
+.modal h3 { font-size: 15px; font-weight: 500; margin-bottom: 1rem; }
+.modal input[type=text] {
+  width: 100%; font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--text);
+  background: var(--surface-2); border: 1px solid var(--border-strong);
+  border-radius: 6px; padding: 8px 12px; outline: none; margin-bottom: 1rem;
+  transition: border-color 0.15s;
+}
+.modal input[type=text]:focus { border-color: var(--accent); background: var(--surface); }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+/* Barchart */
+.barchart-section { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.4rem; margin-bottom: 1.5rem; }
+.barchart-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.barchart-row:last-child { margin-bottom: 0; }
+.barchart-label { width: 96px; font-size: 12px; color: var(--text-muted); flex-shrink: 0; }
+.barchart-twrap { flex: 1; position: relative; }
+.barchart-track { height: 22px; background: var(--surface-2); border-radius: 3px; overflow: hidden; }
+.barchart-bar { height: 100%; border-radius: 3px; transition: width 0.25s ease; display: flex; align-items: center; padding-left: 7px; }
+.barchart-bar-lbl { font-size: 10px; color: rgba(255,255,255,0.92); font-family: 'DM Mono', monospace; white-space: nowrap; }
+.barchart-val { width: 44px; font-size: 11px; font-family: 'DM Mono', monospace; color: var(--text-muted); text-align: right; flex-shrink: 0; }
+.target-line { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--blue); z-index: 2; opacity: 0.7; pointer-events: none; transition: left 0.25s; }
+.target-lbl { position: absolute; bottom: 100%; margin-bottom: 2px; font-size: 9px; font-family: 'DM Mono', monospace; color: var(--blue); white-space: nowrap; transform: translateX(-50%); left: 50%; }
+
+footer { text-align: center; font-size: 11px; color: var(--text-hint); font-family: 'DM Mono', monospace; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
+
+@media (max-width: 680px) {
+  .metrics { grid-template-columns: 1fr 1fr; }
+  .two-panel { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+  <div>
+    <div class="fund-tag">Michael Price Student Investment Fund</div>
+    <h1>Beta <strong>Simulator</strong></h1>
+  </div>
+  <div class="header-right">
+    <div class="header-badge">
+      Benchmark · 50% S&amp;P 500 / 25% Russell 3000 / 25% Bloomberg Agg
+    </div>
+    <div style="font-size:11px;color:var(--text-hint);font-family:'DM Mono',monospace;margin-top:4px;" id="last-updated"></div>
+  </div>
+</header>
+
+<!-- Metrics -->
+<div class="metrics">
+  <div class="metric">
+    <div class="metric-label">Portfolio beta</div>
+    <div class="metric-value" id="new-beta">—</div>
+    <div class="metric-sub" id="new-beta-sub">—</div>
+  </div>
+  <div class="metric target-card">
+    <div class="metric-label">Target beta</div>
+    <div class="metric-value blue">1.000</div>
+    <div class="metric-sub">MPSIF objective</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">vs target</div>
+    <div class="metric-value" id="beta-delta">—</div>
+    <div class="metric-sub" id="delta-sub">—</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">Total allocated</div>
+    <div class="metric-value" id="total-alloc">100%</div>
+    <div class="metric-sub" id="alloc-sub">weights sum to 100</div>
+  </div>
+</div>
+
+<!-- Actions -->
+<div class="action-row">
+  <button class="btn primary" onclick="solveForTarget()">⊕ Solve weights for β = 1.0</button>
+  <button class="btn" onclick="equalWeights()">Equal weights</button>
+  <button class="btn" onclick="openSaveModal()">Save scenario…</button>
+</div>
+
+<div class="result-banner" id="result-banner"></div>
+
+<!-- Two-panel -->
+<div class="two-panel">
+  <!-- Weights -->
+  <div>
+    <div class="section-label">Sub-fund weights</div>
+    <div class="funds-table">
+      <div class="table-header wh">
+        <div>Fund</div><div>Allocation</div><div style="text-align:center">%</div><div style="text-align:right">β contrib</div>
+      </div>
+      <div id="weight-rows"></div>
+      <div class="total-row wt">
+        <div class="total-lbl">Total</div>
+        <div></div>
+        <div class="total-val" id="total-pct">100%</div>
+        <div class="total-r" id="total-beta-r">β —</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Betas -->
+  <div>
+    <div class="section-label">Sub-fund betas</div>
+    <div class="funds-table">
+      <div class="table-header bh">
+        <div>Fund</div><div>Beta (0–3)</div><div style="text-align:center">Value</div><div style="text-align:right">Contrib</div>
+      </div>
+      <div id="beta-rows"></div>
+      <div class="total-row bt">
+        <div class="total-lbl">Portfolio</div>
+        <div></div>
+        <div class="total-val" id="port-beta-val" style="color:var(--text-muted);">—</div>
+        <div class="total-r" id="port-beta-r"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="warning" id="warning">⚠ Weights do not sum to 100% — beta shown is illustrative only.</div>
+
+<!-- Saved scenarios -->
+<div class="saved-section">
+  <div class="section-label" style="display:flex;justify-content:space-between;align-items:center;">
+    Saved scenarios
+    <span style="font-size:10px;color:var(--text-hint);font-family:'DM Mono',monospace;font-weight:400;letter-spacing:0;">stored in browser</span>
+  </div>
+  <div id="saved-list"><div class="empty-state">No saved scenarios yet — adjust inputs and click "Save scenario…"</div></div>
+</div>
+
+<!-- Barchart -->
+<div class="section-label">Beta contribution by sub-fund</div>
+<div class="barchart-section"><div id="barchart"></div></div>
+
+<footer>
+  MPSIF Beta Simulator · NYU Stern · Benchmark: 50% S&P 500 / 25% Russell 3000 / 25% Bloomberg Agg
+</footer>
+</div>
+
+<!-- Save modal -->
+<div class="modal-bg" id="modal-bg" onclick="closeSaveModal(event)">
+  <div class="modal">
+    <h3>Save current scenario</h3>
+    <input type="text" id="scenario-name" placeholder="e.g. Week 14 — post rebalance" maxlength="60">
+    <div class="modal-actions">
+      <button class="btn" onclick="closeSaveModalDirect()">Cancel</button>
+      <button class="btn primary" onclick="saveScenario()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const FUND_NAMES   = ["Opportunistic", "Thematic", "Systematic", "Fixed income"];
+const FUND_ABBRS   = ["OPP", "THE", "SYS", "FI"];
+const FUND_COLORS  = ["#2d5fa6", "#7F77DD", "#C84B24", "#1D9E75"];
+const DEFAULT_W    = [25, 25, 25, 25];
+const DEFAULT_B    = [1.183, 1.397, 2.246, 0.043];
+const TARGET_BETA  = 1.0;
+const STORAGE_KEY  = "mpsif_scenarios";
+
+let weights = [...DEFAULT_W];
+let betas   = [...DEFAULT_B];
+
+// ── Helpers ─────────────────────────────────────────────────────
+function portBeta() {
+  return weights.reduce((s, w, i) => s + (w / 100) * betas[i], 0);
+}
+function totalW() {
+  return Math.round(weights.reduce((a, b) => a + b, 0) * 10) / 10;
+}
+
+// ── Render weight rows ───────────────────────────────────────────
+function renderWeightRows() {
+  const c = document.getElementById('weight-rows');
+  c.innerHTML = '';
+  FUND_NAMES.forEach((name, i) => {
+    const pct = weights[i];
+    const contrib = ((pct / 100) * betas[i]).toFixed(3);
+    const div = document.createElement('div');
+    div.className = 'fund-row wr';
+    div.innerHTML = `
+      <div>
+        <div class="fund-name">${name}</div>
+        <div class="fund-sub" id="wsub-${i}">β = ${betas[i].toFixed(3)}</div>
+      </div>
+      <div class="slider-col">
+        <div class="bar-track"><div class="bar-fill" id="wbar-${i}" style="width:${pct}%;background:${FUND_COLORS[i]};"></div></div>
+        <input type="range" min="0" max="100" step="0.5" value="${pct}" id="wslider-${i}" oninput="onWSlide(${i},parseFloat(this.value))">
+      </div>
+      <div class="num-wrap">
+        <input type="number" class="num-input" id="wnum-${i}" min="0" max="100" step="0.5" value="${pct}"
+          oninput="onWNum(${i},this.value)" onblur="onWBlur(${i})">
+        <span class="num-suffix">%</span>
+      </div>
+      <div class="cell-r">
+        <div class="contrib" id="wcontrib-${i}">+${contrib}</div>
+        <div class="contrib-lbl">β contrib</div>
+      </div>`;
+    c.appendChild(div);
+  });
+}
+
+function syncWRow(i) {
+  const pct = weights[i];
+  const contrib = ((pct / 100) * betas[i]).toFixed(3);
+  const sub = document.getElementById('wsub-' + i);
+  if (sub) sub.textContent = `β = ${betas[i].toFixed(3)}`;
+  const bar = document.getElementById('wbar-' + i);
+  if (bar) bar.style.width = pct + '%';
+  const slider = document.getElementById('wslider-' + i);
+  if (slider) slider.value = pct;
+  const num = document.getElementById('wnum-' + i);
+  if (num) { num.value = pct; num.classList.remove('error'); }
+  const contrib_el = document.getElementById('wcontrib-' + i);
+  if (contrib_el) contrib_el.textContent = '+' + contrib;
+}
+
+function onWSlide(i, val) {
+  weights[i] = val; syncWRow(i); updateAll();
+}
+function onWNum(i, val) {
+  const n = parseFloat(val);
+  const el = document.getElementById('wnum-' + i);
+  if (isNaN(n) || n < 0 || n > 100) { if (el) el.classList.add('error'); return; }
+  if (el) el.classList.remove('error');
+  weights[i] = n;
+  const bar = document.getElementById('wbar-' + i);
+  if (bar) bar.style.width = n + '%';
+  const sl = document.getElementById('wslider-' + i);
+  if (sl) sl.value = n;
+  const ce = document.getElementById('wcontrib-' + i);
+  if (ce) ce.textContent = '+' + ((n / 100) * betas[i]).toFixed(3);
+  updateAll();
+}
+function onWBlur(i) {
+  const el = document.getElementById('wnum-' + i);
+  if (!el) return;
+  let n = parseFloat(el.value);
+  if (isNaN(n) || n < 0) n = 0; else if (n > 100) n = 100;
+  weights[i] = Math.round(n * 10) / 10;
+  syncWRow(i); updateAll();
+}
+
+// ── Render beta rows ─────────────────────────────────────────────
+function renderBetaRows() {
+  const c = document.getElementById('beta-rows');
+  c.innerHTML = '';
+  FUND_NAMES.forEach((name, i) => {
+    const b = betas[i];
+    const contrib = ((weights[i] / 100) * b).toFixed(3);
+    const div = document.createElement('div');
+    div.className = 'fund-row br';
+    div.innerHTML = `
+      <div>
+        <div class="fund-name">${name}</div>
+        <div class="fund-sub" style="color:${FUND_COLORS[i]};opacity:0.8;">${FUND_ABBRS[i]}</div>
+      </div>
+      <div class="slider-col">
+        <div class="bar-track"><div class="bar-fill" id="bbar-${i}" style="width:${Math.min(b/3*100,100)}%;background:${FUND_COLORS[i]};"></div></div>
+        <input type="range" min="0" max="3" step="0.001" value="${b}" id="bslider-${i}" oninput="onBSlide(${i},parseFloat(this.value))">
+      </div>
+      <div class="num-wrap">
+        <input type="number" class="num-input" id="bnum-${i}" min="0" max="3" step="0.001" value="${b.toFixed(3)}"
+          oninput="onBNum(${i},this.value)" onblur="onBBlur(${i})">
+      </div>
+      <div class="cell-r">
+        <div class="contrib" id="bcontrib-${i}">+${contrib}</div>
+        <div class="contrib-lbl">β contrib</div>
+      </div>`;
+    c.appendChild(div);
+  });
+}
+
+function syncBRow(i) {
+  const b = betas[i];
+  const contrib = ((weights[i] / 100) * b).toFixed(3);
+  const bar = document.getElementById('bbar-' + i);
+  if (bar) bar.style.width = Math.min(b / 3 * 100, 100) + '%';
+  const sl = document.getElementById('bslider-' + i);
+  if (sl) sl.value = b;
+  const num = document.getElementById('bnum-' + i);
+  if (num) { num.value = b.toFixed(3); num.classList.remove('error'); }
+  const ce = document.getElementById('bcontrib-' + i);
+  if (ce) ce.textContent = '+' + contrib;
+  // keep weight table beta sub in sync
+  const wsub = document.getElementById('wsub-' + i);
+  if (wsub) wsub.textContent = `β = ${b.toFixed(3)}`;
+  const wce = document.getElementById('wcontrib-' + i);
+  if (wce) wce.textContent = '+' + ((weights[i] / 100) * b).toFixed(3);
+}
+
+function onBSlide(i, val) {
+  betas[i] = val; syncBRow(i); updateAll();
+}
+function onBNum(i, val) {
+  const n = parseFloat(val);
+  const el = document.getElementById('bnum-' + i);
+  if (isNaN(n) || n < 0 || n > 3) { if (el) el.classList.add('error'); return; }
+  if (el) el.classList.remove('error');
+  betas[i] = n; syncBRow(i); updateAll();
+}
+function onBBlur(i) {
+  const el = document.getElementById('bnum-' + i);
+  if (!el) return;
+  let n = parseFloat(el.value);
+  if (isNaN(n) || n < 0) n = 0; else if (n > 3) n = 3;
+  betas[i] = Math.round(n * 1000) / 1000;
+  syncBRow(i); updateAll();
+}
+
+// ── Update metrics + chart ───────────────────────────────────────
+function updateAll() {
+  const tw = totalW();
+  const pb = portBeta();
+  const delta = pb - TARGET_BETA;
+
+  // Alloc metric
+  document.getElementById('total-alloc').textContent = tw.toFixed(1) + '%';
+  document.getElementById('total-alloc').className = 'metric-value ' + (Math.abs(tw - 100) < 0.2 ? '' : 'bad');
+  document.getElementById('alloc-sub').textContent = Math.abs(tw - 100) < 0.2 ? 'weights sum to 100' : 'does not sum to 100';
+
+  // Total row in weight table
+  document.getElementById('total-pct').textContent = tw.toFixed(1) + '%';
+  document.getElementById('total-pct').style.color = Math.abs(tw - 100) < 0.2 ? '' : '#A32D2D';
+  document.getElementById('total-beta-r').textContent = 'β ' + pb.toFixed(3);
+
+  // Beta panel total
+  document.getElementById('port-beta-val').textContent = pb.toFixed(3);
+  document.getElementById('port-beta-r').textContent = (delta >= 0 ? '+' : '') + delta.toFixed(3) + ' vs target';
+  document.getElementById('port-beta-r').style.color = Math.abs(delta) < 0.005 ? 'var(--green)' : delta < 0 ? 'var(--amber)' : 'var(--red)';
+
+  // Warning
+  document.getElementById('warning').style.display = Math.abs(tw - 100) >= 0.3 ? 'block' : 'none';
+
+  // Portfolio beta metric
+  const nbEl  = document.getElementById('new-beta');
+  const nbSub = document.getElementById('new-beta-sub');
+  nbEl.textContent = pb.toFixed(3);
+  if (Math.abs(delta) < 0.005) {
+    nbEl.className = 'metric-value good'; nbSub.textContent = 'on target ✓';
+  } else if (Math.abs(delta) < 0.05) {
+    nbEl.className = 'metric-value warn'; nbSub.textContent = 'near target';
+  } else if (pb < TARGET_BETA) {
+    nbEl.className = 'metric-value warn'; nbSub.textContent = 'below target';
+  } else {
+    nbEl.className = 'metric-value bad'; nbSub.textContent = 'above target';
+  }
+
+  // vs target metric
+  const dtEl  = document.getElementById('beta-delta');
+  const dtSub = document.getElementById('delta-sub');
+  dtEl.textContent = (delta >= 0 ? '+' : '') + delta.toFixed(3);
+  if (Math.abs(delta) < 0.005) {
+    dtEl.className = 'metric-value good'; dtSub.textContent = 'on target';
+  } else if (delta < 0) {
+    dtEl.className = 'metric-value warn'; dtSub.textContent = 'below target';
+  } else {
+    dtEl.className = 'metric-value bad'; dtSub.textContent = 'above target';
+  }
+
+  renderBarChart();
+}
+
+// ── Actions ──────────────────────────────────────────────────────
+function equalWeights() {
+  weights = [25, 25, 25, 25];
+  FUND_NAMES.forEach((_, i) => syncWRow(i));
+  updateAll();
+  document.getElementById('result-banner').style.display = 'none';
+}
+
+function solveForTarget() {
+  const b = betas;
+  const w0 = [0.25, 0.25, 0.25, 0.25];
+  const n = 4;
+  const sumB   = b.reduce((a, v) => a + v, 0);
+  const sumB2  = b.reduce((a, v) => a + v * v, 0);
+  const dotBW0 = b.reduce((a, v, i) => a + v * w0[i], 0);
+  const det = n * sumB2 - sumB * sumB;
+  const r0 = 1 - 1, r1 = dotBW0 - TARGET_BETA;
+  const lam1 = (sumB2 * r0 - sumB * r1) / det;
+  const lam2 = (n * r1 - sumB * r0) / det;
+  const wExact = w0.map((v, i) => v - lam1 - lam2 * b[i]);
+
+  // Clamp negatives to 0 and renormalise if needed
+  const anyNeg = wExact.some(v => v < 0);
+  let wFinal;
+  if (anyNeg) {
+    // Fix negative weights to 0 and re-solve on remaining funds
+    const pos = wExact.map((v, i) => ({ v, i })).filter(x => x.v > 0);
+    const posIdx = pos.map(x => x.i);
+    const bPos = posIdx.map(i => b[i]);
+    const n2 = posIdx.length;
+    const sumB2p = bPos.reduce((a, v) => a + v * v, 0);
+    const sumBp  = bPos.reduce((a, v) => a + v, 0);
+    const dotBW0p = bPos.reduce((a, v, j) => a + v * 0.25, 0);
+    const detp = n2 * sumB2p - sumBp * sumBp;
+    const r1p = dotBW0p - TARGET_BETA;
+    const lam2p = (n2 * r1p) / detp;
+    const lam1p = (sumB2p * 0 - sumBp * r1p) / detp;
+    wFinal = [0, 0, 0, 0];
+    posIdx.forEach((fi, j) => { wFinal[fi] = Math.max(0, 0.25 - lam1p - lam2p * b[fi]); });
+    const s = wFinal.reduce((a, v) => a + v, 0);
+    wFinal = wFinal.map(v => v / s);
+  } else {
+    wFinal = wExact;
+  }
+
+  weights = wFinal.map(v => Math.round(v * 1000) / 10);
+  const wsum = weights.reduce((a, v) => a + v, 0);
+  const drift = Math.round((100 - wsum) * 10) / 10;
+  const fracs = weights.map(v => Math.abs(v - Math.round(v)));
+  weights[fracs.indexOf(Math.max(...fracs))] = Math.round((weights[fracs.indexOf(Math.max(...fracs))] + drift) * 10) / 10;
+
+  FUND_NAMES.forEach((_, i) => syncWRow(i));
+  updateAll();
+
+  const pb = portBeta();
+  const banner = document.getElementById('result-banner');
+  banner.style.display = 'block';
+  banner.innerHTML = `<strong>Optimal weights for β = 1.000</strong> using current sub-fund betas<br>
+    ${FUND_ABBRS.map((a, i) => `${a} <strong>${weights[i].toFixed(1)}%</strong>`).join(' &nbsp;·&nbsp; ')}
+    &nbsp;·&nbsp; resulting β = <strong>${pb.toFixed(3)}</strong>`;
+}
+
+// ── Save / load scenarios ────────────────────────────────────────
+function loadScenarios() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; }
+}
+function saveScenarios(arr) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); } catch {}
+}
+
+function openSaveModal() {
+  const d = new Date();
+  document.getElementById('scenario-name').value =
+    `Week of ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+  document.getElementById('modal-bg').classList.add('open');
+  setTimeout(() => document.getElementById('scenario-name').select(), 50);
+}
+function closeSaveModal(e) {
+  if (e.target === document.getElementById('modal-bg')) closeSaveModalDirect();
+}
+function closeSaveModalDirect() {
+  document.getElementById('modal-bg').classList.remove('open');
+}
+
+function saveScenario() {
+  const name = document.getElementById('scenario-name').value.trim();
+  if (!name) return;
+  const arr = loadScenarios();
+  arr.unshift({
+    id: Date.now(),
+    name,
+    date: new Date().toISOString(),
+    weights: [...weights],
+    betas: [...betas],
+    beta: portBeta()
+  });
+  saveScenarios(arr);
+  closeSaveModalDirect();
+  renderSavedList();
+}
+
+function loadScenario(id) {
+  const arr = loadScenarios();
+  const sc = arr.find(s => s.id === id);
+  if (!sc) return;
+  weights = [...sc.weights];
+  betas   = [...sc.betas];
+  FUND_NAMES.forEach((_, i) => { syncWRow(i); syncBRow(i); });
+  updateAll();
+  document.getElementById('result-banner').style.display = 'none';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function deleteScenario(id) {
+  const arr = loadScenarios().filter(s => s.id !== id);
+  saveScenarios(arr);
+  renderSavedList();
+}
+
+function renderSavedList() {
+  const arr = loadScenarios();
+  const container = document.getElementById('saved-list');
+  if (!arr.length) {
+    container.innerHTML = '<div class="empty-state">No saved scenarios yet — adjust inputs and click "Save scenario…"</div>';
+    return;
+  }
+  container.innerHTML = '';
+  arr.forEach(sc => {
+    const delta = sc.beta - TARGET_BETA;
+    const color = Math.abs(delta) < 0.005 ? 'var(--green)' : delta < 0 ? 'var(--amber)' : 'var(--red)';
+    const dateStr = new Date(sc.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    const div = document.createElement('div');
+    div.className = 'saved-item';
+    div.innerHTML = `
+      <div style="flex:1;min-width:0;">
+        <div class="saved-name">${sc.name}</div>
+        <div class="saved-meta">${dateStr} &nbsp;·&nbsp; ${FUND_ABBRS.map((a,i) => `${a} ${sc.weights[i].toFixed(1)}%`).join(' · ')} &nbsp;·&nbsp; β: ${FUND_ABBRS.map((a,i) => `${a} ${sc.betas[i].toFixed(3)}`).join(' · ')}</div>
+      </div>
+      <div class="saved-beta" style="color:${color};">β ${sc.beta.toFixed(3)}</div>
+      <div class="saved-actions">
+        <button class="btn saved-btn" onclick="loadScenario(${sc.id})">Load</button>
+        <button class="btn saved-btn danger" onclick="deleteScenario(${sc.id})">✕</button>
+      </div>`;
+    container.appendChild(div);
+  });
+}
+
+// ── Bar chart ────────────────────────────────────────────────────
+function renderBarChart() {
+  const container = document.getElementById('barchart');
+  container.innerHTML = '';
+  const pb = portBeta();
+  const maxBar = Math.max(2.5, pb * 1.1);
+
+  FUND_NAMES.forEach((name, i) => {
+    const contrib = (weights[i] / 100) * betas[i];
+    const barPct = Math.min((contrib / maxBar) * 100, 100);
+    const tLinePct = Math.min((TARGET_BETA / 4 / maxBar) * 100, 100);
+    const row = document.createElement('div');
+    row.className = 'barchart-row';
+    row.innerHTML = `
+      <div class="barchart-label">${name}</div>
+      <div class="barchart-twrap">
+        <div class="barchart-track">
+          <div class="barchart-bar" style="width:${barPct.toFixed(2)}%;background:${FUND_COLORS[i]};">
+            ${barPct > 10 ? `<span class="barchart-bar-lbl">${contrib.toFixed(3)}</span>` : ''}
+          </div>
+        </div>
+        <div class="target-line" style="left:${tLinePct.toFixed(2)}%;">
+          ${i === 0 ? '<span class="target-lbl">target/4</span>' : ''}
+        </div>
+      </div>
+      <div class="barchart-val">${contrib.toFixed(3)}</div>`;
+    container.appendChild(row);
+  });
+
+  const div = document.createElement('div');
+  div.style.cssText = 'border-top:1px solid var(--border);margin:8px 0 10px;';
+  container.appendChild(div);
+
+  const tLinePct = Math.min((TARGET_BETA / maxBar) * 100, 100);
+  const totalBarPct = Math.min((pb / maxBar) * 100, 100);
+  const totalRow = document.createElement('div');
+  totalRow.className = 'barchart-row';
+  totalRow.innerHTML = `
+    <div class="barchart-label" style="font-weight:500;color:var(--text);">Portfolio β</div>
+    <div class="barchart-twrap">
+      <div class="barchart-track" style="height:8px;">
+        <div class="barchart-bar" style="width:${totalBarPct.toFixed(2)}%;background:var(--text);height:8px;border-radius:4px;"></div>
+      </div>
+      <div class="target-line" style="left:${tLinePct.toFixed(2)}%;">
+        <span class="target-lbl">β = 1.0</span>
+      </div>
+    </div>
+    <div class="barchart-val" style="font-weight:500;color:var(--text);">${pb.toFixed(3)}</div>`;
+  container.appendChild(totalRow);
+}
+
+// ── Init ─────────────────────────────────────────────────────────
+function init() {
+  renderWeightRows();
+  renderBetaRows();
+  renderSavedList();
+  updateAll();
+
+  // Show last updated time
+  const lu = document.getElementById('last-updated');
+  if (lu) lu.textContent = 'last updated ' + new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+init();
+</script>
+</body>
+</html>
